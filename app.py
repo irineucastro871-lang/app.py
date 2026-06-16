@@ -1,7 +1,7 @@
 import streamlit as st
 from PIL import Image
 import pandas as pd
-import pytesseract
+"Transformador T1\nDisjuntor Q1\nMotor M1"
 
 st.title("⚡ Analisador de Diagramas Unifilares")
 

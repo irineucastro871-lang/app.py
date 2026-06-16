@@ -1,30 +1,48 @@
 import streamlit as st
 from PIL import Image
 import pandas as pd
+import fitz  # PyMuPDF
+import io
 
 st.title("⚡ Analisador de Diagramas Unifilares")
 
-file = st.file_uploader("Carrega uma imagem")
+file = st.file_uploader("Carrega imagem ou PDF")
+
+def extrair_pdf(file):
+    doc = fitz.open(stream=file.read(), filetype="pdf")
+    imagens = []
+
+    for pagina in doc:
+        pix = pagina.get_pixmap()
+        img_bytes = pix.tobytes("png")
+        img = Image.open(io.BytesIO(img_bytes))
+        imagens.append(img)
+
+    return imagens
 
 if file:
-    image = Image.open(file)
-    st.image(image, caption="Imagem carregada")
+    imagens = []
 
-    # TEXTO SIMULADO (para evitar erro OCR)
-    texto = """
-    Transformador T1 15kV
-    Disjuntor Q1
-    Motor M1
-    Quadro QGBT
-    Cabo C1
-    UPS UPS1
-    """
+    if file.name.endswith(".pdf"):
+        imagens = extrair_pdf(file)
+    else:
+        imagens = [Image.open(file)]
 
-    st.subheader("Texto detectado")
-    st.text(texto)
+    texto = """Transformador T1
+Disjuntor Q1
+Motor M1
+Quadro QGBT
+Cabo C1
+UPS UPS1"""
 
     equipamentos = []
     keywords = ["transformador", "disjuntor", "motor", "ups", "cabo", "quadro"]
+
+    for img in imagens:
+        st.image(img, caption="Página")
+
+    st.subheader("Texto (simulado)")
+    st.text(texto)
 
     for linha in texto.split("\n"):
         for k in keywords:
@@ -36,7 +54,7 @@ if file:
 
     df = pd.DataFrame(equipamentos)
 
-    st.subheader("Equipamentos encontrados")
+    st.subheader("Equipamentos detectados")
     st.dataframe(df)
 
     st.download_button(
